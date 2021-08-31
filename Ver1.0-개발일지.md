@@ -74,18 +74,18 @@ router.get('/', function (req, res) {
 ```
 Axios를 설치하고 
 
-해당 axios를 통해 사용하려는 API를 호출하고 응답 값을 JSON으로 출력하는 내용의 트리거를 작성
+해당 axios를 통해 전국무료급식소 API를 호출하고 응답 값으로 전체 급식소 데이터를 JSON으로 출력하는 내용의 HTTP 트리거를 작성
 ### 2. 급식소 DB 설계
 ![제목 없음](https://user-images.githubusercontent.com/33346331/130317271-b1d3bc91-83f3-4cea-848d-6e23b3349750.png)
 
-API 응답 값을 저장하는데 Angel-kitchen 서비스 내용인 급식소 데이터 조회를 위한 내용으로 저장하기 위해 관련 테이블로 작성
+API 응답 값의 구성을 토대로 한 급식소 조회 관련 테이블 작성
 ### 3. 급식소 DB 파싱 및 저장
 
             const dataLength = response.data.response.body.items.length;
             for (let index = 0; index < dataLength; index++) {
-                let readData = JSON.stringify(response.data.response.body.items[index]);
-                let data = JSON.parse(readData);
-API 응답 값인 급식소 데이터 갯수만큼 반복문을 돌려 데이터 하나 당 변수로 파싱하여
+                let readKitchen = JSON.stringify(response.data.response.body.items[index]);
+                let data = JSON.parse(readKitchen);
+전체 급식소 데이터 개수만큼 반복문을 돌려 데이터 하나 당 변수로 파싱하여
 
                 await(await connection).query(
                     'INSERT INTO kitchen_table(fcltyNm, rdnmadr, lnmadr, phoneNumber, mlsvTrget, ml' +
@@ -106,21 +106,24 @@ API 응답 값인 급식소 데이터 갯수만큼 반복문을 돌려 데이터
                         data.fcltyNm,
                         data.rdnmadr
                     ],
-                    (err, results, fields) => {
+                    (err, results) => {
                         if (err) {
+                            console.log('Insert query is now error by : ', err);
                             throw err;
                         }
-                        console.log(results);
+                        console.log('Getting data : ', results);
                     }
                 );
-해당 변수를 이용해 급식소 데이터 하나하나를 DB에 저장하는데 
+해당 변수를 이용해 급식소 데이터를 DB에 저장하는데 
 
-급식소 이름과 지번주소를 저장하는 필드의 중복 요소를 검사하여 데이터가 중복되지 않은 내용의 DB로 되어있게 Insert 쿼리문 작성
+급식소 이름과 지번주소를 저장하는 필드의 중복 요소를 검사하여 데이터가 중복되지 않은 내용의 DB로 구성되게 Insert 쿼리문 작성
+
+또한, 저장 작업 시 비동기 처리로 하여
 
             res
                 .status(200)
                 .json({"status": "success!"});
-작업 완료 후 200 상태 코드 및 메시지를 응답으로 전송
+모든 작업 완료 후 200 상태 코드 및 메시지를 응답으로 전송
 
 ## REST API 서버 생성
 ### 1. NodeJS 프로젝트 생성
@@ -129,7 +132,7 @@ API 응답 값인 급식소 데이터 갯수만큼 반복문을 돌려 데이터
 ### 2. DB 연결
     $ npm i dotenv
     $ npm i mysql2
-> mysql2는 비동기 처리 가능
+> mysql2는 비동기 처리도 가능
 ```
 require('dotenv').config();
 const mysql = require('mysql2/promise');
@@ -147,7 +150,9 @@ const connection = mysql.createPool({
 module.exports = connection;
 ```
 환경변수를 통해 DB 연결 값을 설정 하고 모듈로 처리
-### 3. 메소드 라우팅 그리고 미들웨어 처리
+
+또한, Pool 연결요청으로써 사전에 Pool에 일정 수의 커넥션 연결준비를 갖춘다.
+### 3. 모듈 라우터 그리고 미들웨어 처리
 ```
 const express = require('express');
 const app = express();
@@ -169,22 +174,66 @@ const cors = require('cors');
 app.use(cors());
 app.use(express.json());
 ```
-또한, CORS 문제해결과 요청 값 JSON 파싱처리를 위해 미들웨어를 작성
+또한, CORS 문제해결과 요청 값 JSON 파싱처리를 위해 연결 앱에 미들웨어를 작성
+
+## 특정 개수만큼 급식소 조회
+### 1. GET 메소드 생성
+```
+router.get('/', async (req, res) => {
+    const kitchenCount = Math.abs(parseInt(req.query.kitchenCount, 10));
+    // console.log(kitchenCount);
+    if (!kitchenCount) {
+        return res
+            .status(400)
+            .json({err: 'Incorrect request query'});
+    }
+```
+GET 메소드를 통해 사용자로부터 급식소 조회 개수 값을 요청 값으로 받는데
+
+Integer 유효성 검사와 값의 유무를 확인한 변수로 처리
+### 2. kitchenCount 개의 급식소 조회 CRUD 작성
+```
+    let result = await(await connection).query(
+        "SELECT * FROM kitchen_table LIMIT ?",
+        [kitchenCount],
+        (err, results) => {
+            if (err) {
+                console.log('readData, Select query is now error by : ', err);
+                throw err;
+            }
+            console.log('Count kitchen : ', results);
+        }
+    );
+    // console.log(result[0]);
+    if (result[0].length == 0) {
+        return res
+            .status(400)
+            .json({error: 'No result found'});
+    }
+    res
+        .status(200)
+        .send(result[0]);
+```
+처리된 변수를 이용해 해당 변수 값 만큼 급식소 데이터를 조회하고
+
+400에러와 200성공 상태 코드에 따른 응답 전송
+
+추가로 result의 0번지는 결과 값, 1번지는 버퍼 값이 들어가 있기에 전송에는 0번지만을 이용
 
 ## 반경내의 급식소 검색
 사용자 위치 혹은 지도화면 중심의 좌표 값을 이용해 근처 반경의 급식소를 검색하고 
 
-검색된 급식소의 위치 같은 정보를 클라이언트에게 넘겨주는 작업으로써
+검색된 급식소의 위치 같은 정보를 사용자에게 넘겨주는 작업으로써
 ### 1. POST 메소드 생성
 ```
 router.post('/', async (req, res) => {
     const lat = parseFloat(req.body.latitude);
     const lot = parseFloat(req.body.longitude);
-    const distance = parseInt(req.body.distance, 10);
+    const distance = Math.abs(parseInt(req.body.distance, 10));
 ```
-POST 메소드를 통해 클라이언트로부터 body 값인 좌표 X,Y 와 검색하고자 하는 반경 거리 데이터를 요청 값으로 넘겨 받아
+POST 메소드를 통해 사용자로부터 body 값으로 전송된 사용자의 위치 좌표 위도,경도 그리고 검색하고자 하는 반경 거리 값을 요청 값으로 받아
 
-쓰고자 하는 타입의 변수로 선언
+쓰고자 하는 타입으로 변환하여 유효성 검사를 마친 변수로 처리
 
     if (!lat) {
         return res
@@ -199,7 +248,7 @@ POST 메소드를 통해 클라이언트로부터 body 값인 좌표 X,Y 와 검
             .status(400)
             .json({err: 'Incorrect distance'});
     }
-또한, 해당 변수가 없거나 타입의 유효성이 올바르지 못한 경우 400 에러 코드와 함께 작업 거부 메시지로 응답
+또한, 해당 변수가 없거나 타입의 유효성이 올바르지 못한 경우 400 에러 코드와 함께 작업 거부 메시지로 응답 처리
 ### 2. 반경 검색 관련 CRUD 작성
     let result = await(await connection).query(
         'SELECT *,(6371 * acos(cos(radians(?)) * cos(radians(latitude)) * cos(radians(l' +
@@ -208,16 +257,17 @@ POST 메소드를 통해 클라이언트로부터 body 값인 좌표 X,Y 와 검
         [
             lat, lot, lat, distance
         ],
-        (err, results, fields) => {
+        (err, results) => {
             if (err) {
+                console.log('scanKitchen, Select query is now error by : ', err);
                 throw err;
             }
-            console.log(results);
+            console.log('Scan kitchen : ', results);
         }
     );
-반경 검색 경우 하버사인 공식의 쿼리문을 이용하여 급식소 DB에 조회를 하는데
+반경내의 급식소 검색 경우 하버사인 공식의 쿼리문을 이용하여 급식소 DB에 조회를 시도하는데
 
-요청자의 위치에서부터 가까운 순서로 정렬하여 필터된 급식소들의 데이터를 결과로 처리
+사용자의 위치에서부터 가까운 순서로 정렬하여 필터된 급식소들의 데이터를 결과로 저장
 
     if (result[0].length == 0) {
         return res
@@ -229,12 +279,10 @@ POST 메소드를 통해 클라이언트로부터 body 값인 좌표 X,Y 와 검
         .send(result[0]);
 결과가 없을 경우의 에러코드와
 
-있을 경우 201 상태코드와 함께 결과 값을 응답 으로 전송
-
-추가로 0번지는 결과 값, 1번지는 버퍼 값이 들어가 있기에 전송에는 0번지만을 이용
+있을 경우 201 성공 상태코드와 함께 결과 값을 응답으로 전송
 
 ## 지정 급식소 상세 조회
-이름 혹은 지역 등 어느 루트 이던간에 검색을 통해 급식소를 조회할 때 응답하는 작업으로써
+이름 혹은 지역 등 어느 경로 이던간에 검색을 통해 급식소를 조회할 때 응답하는 작업으로써
 ### 1. GET 메소드 생성
 ```
 router.get('/', async (req, res) => {
@@ -243,14 +291,14 @@ router.get('/', async (req, res) => {
 ```
 GET 메소드를 통해 사용자로부터 요청 값을 받아들이는데
 
-단순 조회용으로 많이 쓰이는 쿼리스트링 방식을 이용
+쿼리스트링 방식의 변수 처리
 
     if (!kitchenName && !kitchenPlace) {
         res
             .status(400)
             .json({err: 'Incorrect request query'});
     }
-마찬가지로 요청 값의 유효성을 검사 및 400 에러코드 & 메시지 전송
+마찬가지로 변수의 유효성을 검사 및 400 에러코드 & 메시지 전송
 ### 2. 이름이 포함된 급식소만을 검색하는 CRUD 작성
 
     let result = await(await connection).query(
@@ -258,15 +306,16 @@ GET 메소드를 통해 사용자로부터 요청 값을 받아들이는데
         [
             '%' + kitchenName + '%',
             '%' + kitchenPlace + '%'
-        ],
-        (err, results, fields) => {
+        ], // 요청 
+        (err, results) => {
             if (err) {
+                console.log('searchKitchen, Select query is now error by : ', err);
                 throw err;
             }
-            console.log(results);
+            console.log('Search kitchen : ', results);
         }
     );
-
+    // console.log(result[0]);
     if (result[0].length == 0) {
         return res
             .status(400)
@@ -275,10 +324,10 @@ GET 메소드를 통해 사용자로부터 요청 값을 받아들이는데
     res
         .status(201)
         .send(result[0]);
-급식소 DB에 현재 요청 값인 급식소 이름 혹은 지역 이름이 포함된 레코드만을 찾아 결과로 처리 및 응답으로 전송
+급식소 DB에 급식소 이름 혹은 지역 이름이 포함된 레코드만을 찾아 결과로 처리 및 응답으로 전송
 
 ## REST API 문서화
-프론트 파트와의 서버 소통 관련한 다양한 플랫폼 중 *Swagger API* 를 이용하여 하나의 문서 페이지로 정보를 전달하고 유지보수 한다.
+프론트 파트와의 REST API 서버 소통 관련한 다양한 플랫폼 중 *Swagger API* 를 이용하여 문서화 및 서버 정보를 전달하고 유지보수에 이용
 ### 1. swagger api 생성
 ```
 $ npm i swagger-jsdoc 
