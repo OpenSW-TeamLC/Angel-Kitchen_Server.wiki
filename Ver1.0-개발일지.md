@@ -124,6 +124,9 @@ API 응답 값의 구성을 토대로 한 급식소 조회 관련 테이블 작�
                 .status(200)
                 .json({"status": "success!"});
 모든 작업 완료 후 200 상태 코드 및 메시지를 응답으로 전송
+### 4. 스케줄러 등록
+![dashboard heroku com_apps_angelkitchen-1326_scheduler](https://user-images.githubusercontent.com/33346331/131645593-318c5a07-2449-46a6-b321-0283020a2a47.png)
+해당 트리거를 하루 단위로 자동화 할 스케줄링을 등록
 
 ## REST API 서버 생성
 ### 1. NodeJS 프로젝트 생성
