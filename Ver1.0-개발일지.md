@@ -442,7 +442,7 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs));
 응답 값 결과 내용을 상태 코드에 따라 구성 및 문서에 출력
 ### 3. scanKitchen API 명세서 작성
 #### 3.1 스키마 문서화
-[위의 내용과 다를게 없음](https://github.com/OpenSW-TeamLC/Angel-Kitchen_Server/wiki/%EA%B0%9C%EB%B0%9C%EC%9D%BC%EC%A7%80#21-%EC%8A%A4%ED%82%A4%EB%A7%88-%EB%AC%B8%EC%84%9C%ED%99%94)
+[위의 내용과 다를게 없음](https://github.com/OpenSW-TeamLC/Angel-Kitchen_Server/wiki/Ver1.0-%EA%B0%9C%EB%B0%9C%EC%9D%BC%EC%A7%80#21-%EC%8A%A4%ED%82%A4%EB%A7%88-%EB%AC%B8%EC%84%9C%ED%99%94)
 #### 3.2 API 문서화
 ```
 /**
@@ -480,7 +480,7 @@ Body 값으로 요청 작업이 들어가기에
 ### 4. searchKitchen API 명세서 작성
 #### 4.1 스키마 문서화
 #### 4.2 API 문서화
-GET 메소드의 기존 내용 동일
+[같은 내용의 반복작업](https://github.com/OpenSW-TeamLC/Angel-Kitchen_Server/wiki/Ver1.0-%EA%B0%9C%EB%B0%9C%EC%9D%BC%EC%A7%80#21-%EC%8A%A4%ED%82%A4%EB%A7%88-%EB%AC%B8%EC%84%9C%ED%99%94)
 - - -
 
 TMI
