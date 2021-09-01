@@ -174,7 +174,7 @@ const cors = require('cors');
 app.use(cors());
 app.use(express.json());
 ```
-또한, CORS 문제해결과 요청 값 JSON 파싱처리를 위해 연결 앱에 미들웨어를 작성
+또한, CORS 문제해결과 요청 값 JSON 파싱처리를 위해 연결 APP에 미들웨어를 작성
 
 ## 특정 개수만큼 급식소 조회
 ### 1. GET 메소드 생성
@@ -207,7 +207,7 @@ Integer 유효성 검사와 값의 유무를 확인한 변수로 처리
     // console.log(result[0]);
     if (result[0].length == 0) {
         return res
-            .status(400)
+            .status(404)
             .json({error: 'No result found'});
     }
     res
@@ -216,7 +216,7 @@ Integer 유효성 검사와 값의 유무를 확인한 변수로 처리
 ```
 처리된 변수를 이용해 해당 변수 값 만큼 급식소 데이터를 조회하고
 
-400에러와 200성공 상태 코드에 따른 응답 전송
+404에러와 200성공 상태 코드에 따른 응답 전송
 
 추가로 result의 0번지는 결과 값, 1번지는 버퍼 값이 들어가 있기에 전송에는 0번지만을 이용
 
@@ -271,7 +271,7 @@ POST 메소드를 통해 사용자로부터 body 값으로 전송된 사용자�
 
     if (result[0].length == 0) {
         return res
-            .status(400)
+            .status(404)
             .json({err: 'No result found'});
     }
     res
@@ -318,7 +318,7 @@ GET 메소드를 통해 사용자로부터 요청 값을 받아들이는데
     // console.log(result[0]);
     if (result[0].length == 0) {
         return res
-            .status(400)
+            .status(404)
             .json({err: 'No result found'});
     }
     res
@@ -328,14 +328,14 @@ GET 메소드를 통해 사용자로부터 요청 값을 받아들이는데
 
 ## REST API 문서화
 프론트 파트와의 REST API 서버 소통 관련한 다양한 플랫폼 중 *Swagger API* 를 이용하여 문서화 및 서버 정보를 전달하고 유지보수에 이용
-### 1. swagger api 생성
+### 1. swagger API 생성
 ```
 $ npm i swagger-jsdoc 
 $ npm i swagger-ui-express
 ```
 > 주석에 swagger 태그를 추가해 문서화 하는 패키지
 
-> ui 렌더링 패키지
+> 문서 ui 렌더링 패키지
 ```
 const swaggerUi = require('swagger-ui-express');
 const swaggereJsdoc = require('swagger-jsdoc');
@@ -364,18 +364,12 @@ module.exports = {
     specs
 };
 ```
-Swagger 옵션을 정의하는 내용으로써
-
-다양한 옵션중에 해당 API 문서에 대한 정보를 알리는 info와
-
-연결 호스트 주소 그리고 담당자 정보
-
-마지막으로 설정한 api를 Swagger가 인식할 수 있게 지정하는 apis로 구성하여 모듈로 export
+문서화 옵션을 정의
 ```
 const {swaggerUi, specs} = require('./swagger');
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs));
 ```
-서버 APP 인덱스 파일에 해당 모듈을 라우팅 처리
+연결 APP 인덱스 파일에 해당 모듈을 라우팅 처리
 
 ### 2. readData API 명세서 작성
 #### 2.1 스키마 문서화
@@ -384,19 +378,15 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs));
  * @swagger
  * tags:
  *   name: readData
- *   description: kitchen_table DB 전체 조회
+ *   description: 급식소 전체 혹은 지정 개수 만큼 조회
 ```
-해당 스키마의 태그 명칭을 지정하고 설명문을 추가
+문서화 할 스키마의 태그 명칭을 생성하고 설명문을 추가
 ```
  * definitions:
  *   readResults:
  *     type: object
- *     required:
- *       - fcltyNm
- *       - latitude
- *       - longitude
 ```
-스키마의 모델 명칭을 지정하고 해당 모델의 타입과 핵심 결과 값을 선정
+스키마의 모델 명칭을 생성하고 해당 모델의 타입 설정
 ```
  *     properties:
  *       id:
@@ -406,23 +396,50 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs));
  *         type: string
  *         description: 급식소 이름
 ```
-응답 작업 시 출력될 결과 값을 구성하는데 타입과 해당 값의 설명문으로 구성
+응답 작업 시 해당 문서에 보여줄 결과 값을 구성하는데 타입과 해당 값의 설명문으로 구성
 #### 2.2 API 문서화
 ```
+/**
  * @swagger
  * /readdata:
  *   get:
  *     tags: [readData]
+ *     parameters:
+ *        - in: query
+ *          name: kitchenCount
+ *          type: integer
+ *          required: true
+ *          description: 조회 하고자 하는 급식소 개수
+```
+문서화 할 API의 엔드포인트 주소를 지정하고
+
+해당 API 문서 내용인 스키마의 태그를 지정
+
+또한, 문서에 API의 요청 값인 파라미터 내용을 구성
+```
  *     responses:
  *       200:
- *         description: 전체 조회 성공 리스트
+ *         description: 조회 성공
  *         schema:
  *          $ref: '#/definitions/readResults'
- */
+ *       400:
+ *         description: 요청 값이 유효하지 않은 에러
+ *         schema:
+ *          type: object
+ *          properties:
+ *              error:
+ *                  type: object
+ *                  properties:
+ *                      code:
+ *                          type: integer
+ *                          example: 400
+ *                          description: 상태 코드
+ *                      contents:
+ *                          type: string
+ *                          example: Incorrect request query
+ *                          description: 에러 내용
 ```
-문서화 할 해당 API의 엔드포인트 주소를 지정하고
-
-해당 API 내용인 스키마의 태그 설정 그리고 200 상태 코드 응답 시 출력될 내용인 스키마 문서 내용을 설정
+응답 값 결과 내용을 상태 코드에 따라 구성 및 문서에 출력
 ### 3. scanKitchen API 명세서 작성
 #### 3.1 스키마 문서화
 [위의 내용과 다를게 없음](https://github.com/OpenSW-TeamLC/Angel-Kitchen_Server/wiki/%EA%B0%9C%EB%B0%9C%EC%9D%BC%EC%A7%80#21-%EC%8A%A4%ED%82%A4%EB%A7%88-%EB%AC%B8%EC%84%9C%ED%99%94)
@@ -436,7 +453,7 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs));
  *     parameters:
  *      - name: requestBody
  *        in: body
- *        description: 반경 내의 급식소 검색에 필요한 요청 값
+ *        description: 반경 내의 급식소 검색에 필요한 요청 내용
  *        required: true
  *        schema:
  *          type: object
@@ -459,46 +476,21 @@ Body 값으로 요청 작업이 들어가기에
 
 해당 문서에 파라미터를 in-body 속성으로 설정
 
-또한, 값 하나당의 타입과 포맷 그리고 설명문을 추가
+또한, 값 하나당의 타입과 포맷 그리고 설명문으로 구성
 ### 4. searchKitchen API 명세서 작성
 #### 4.1 스키마 문서화
-기존 내용 동일
 #### 4.2 API 문서화
-```
-/**
- * @swagger
- *  /searchkitchen:
- *    get:
- *      tags: [searchKitchen]
- *      parameters:
- *        - in: query
- *          name: kitchenName
- *          description: 찾고자 하는 급식소 이름
- *          required: false
- *          schema:
- *            type: string
- *            description: 급식소 이름
- *        - in: query
- *          name: kitchenPlace
- *          description: 찾고자 하는 급식소 지번주소
- *          required: false
- *          schema:
- *            type: string
- *            description: 급식소 지번주소 이름
-```
-쿼리스트링으로 요청이 들어가는 GET 메소드의 API인 만큼
-
-in-query 속성의 파라미터 설정 그리고 값 하나 등의 옵션 구성
+GET 메소드의 기존 내용 동일
 - - -
 
 TMI
 ===
-Ver1.0 릴리즈에 앞서
+Ver1.0 릴리즈 후
 
-도커 컨테이너화
+공모전 결과에 따라
 
-모카 자동테스트
+- 모카 자동테스트
 
-보안 접속 및 연결 그리고 퍼포먼스 최적화 등의
+- 퍼포먼스 최적화
 
-추가적인 작업이 필요해보임
+등 추가적인 작업 진행 여부를 결정
